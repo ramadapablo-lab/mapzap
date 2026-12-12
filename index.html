@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Maps Zap — Extrator de Contatos | Néctar.IA</title>
+  <title>Maps Zap — Extrator de Contatos</title>
   <script src="https://cdn.tailwindcss.com"></script>
 
   <!--
@@ -37,33 +37,28 @@
   <!-- CABEÇALHO -->
   <header class="sticky top-0 z-30 bg-[#0B0B10]/95 backdrop-blur border-b border-zinc-800/80 px-4 py-3">
     <div class="max-w-3xl mx-auto flex items-center justify-between gap-3">
-      <div class="flex items-center gap-3">
-        <!-- Logo discreta da Néctar.IA -->
-        <img src="nectar_logo.jpg" alt="Néctar.IA"
-             onerror="this.style.display='none'; document.getElementById('logoFallback').classList.remove('hidden');"
-             class="h-9 w-9 rounded-xl object-cover border border-amber-500/30 shrink-0" />
-        <div id="logoFallback"
-             class="hidden w-9 h-9 rounded-xl bg-gradient-to-br from-amber-400 to-amber-600 text-zinc-950 flex items-center justify-center font-black text-base shadow-lg shadow-amber-500/20 shrink-0">
-          N
-        </div>
-
-        <div>
-          <div class="flex items-center gap-2">
-            <h1 class="font-black text-base sm:text-lg tracking-tight text-white">
-              Maps <span class="text-amber-400">Zap</span>
-            </h1>
-            <span class="text-[10px] font-bold uppercase tracking-wider bg-amber-500/15 text-amber-400 border border-amber-500/30 px-2 py-0.5 rounded-full">
-              Néctar.IA
-            </span>
-          </div>
-          <p class="text-[11px] text-zinc-400">Cole o texto do Google Maps (Ctrl+A) e extraia Nome e WhatsApp</p>
-        </div>
+      <div class="min-w-0">
+        <h1 class="font-black text-base sm:text-lg tracking-tight text-white">
+          Maps <span class="text-amber-400">Zap</span>
+        </h1>
+        <p class="text-[11px] text-zinc-400 truncate">Cole o texto do Google Maps (Ctrl+A) e extraia Nome e WhatsApp</p>
       </div>
 
-      <a href="https://nectar-ia-beta.vercel.app/" target="_blank"
-         class="text-[11px] font-bold text-zinc-300 hover:text-amber-400 bg-zinc-900 border border-zinc-800 px-3 py-1.5 rounded-xl transition shrink-0">
-        Portfólio ↗
-      </a>
+      <div class="flex items-center gap-3 shrink-0">
+        <a href="https://nectar-ia-beta.vercel.app/" target="_blank"
+           class="text-[11px] font-bold text-zinc-300 hover:text-amber-400 bg-zinc-900 border border-zinc-800 px-3 py-1.5 rounded-xl transition">
+          Portfólio ↗
+        </a>
+
+        <!-- Logo discreta e visível no canto superior direito -->
+        <img src="nectar_logo.jpg" alt="Logo"
+             onerror="this.style.display='none'; document.getElementById('logoFallback').classList.remove('hidden');"
+             class="h-11 w-11 sm:h-12 sm:w-12 rounded-xl object-cover border border-amber-500/30 shadow-md shadow-amber-500/10" />
+        <div id="logoFallback"
+             class="hidden w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-gradient-to-br from-amber-400 to-amber-600 text-zinc-950 flex items-center justify-center font-black text-lg shadow-lg shadow-amber-500/20">
+          N
+        </div>
+      </div>
     </div>
   </header>
 
@@ -171,7 +166,6 @@
       if (digits.startsWith('55') && digits.length >= 12) {
         digits = digits.slice(2);
       }
-      // Se vier apenas 8 ou 9 dígitos sem DDD (ex: 3238-3384), completa com DDD padrão
       if ((digits.length === 8 || digits.length === 9) && defaultDdd.length === 2) {
         digits = defaultDdd + digits;
       }
@@ -189,14 +183,12 @@
     }
 
     function isMobileNumber(digits) {
-      // Celular brasileiro tem 11 dígitos e o 3º dígito (primeiro após DDD) é 9
       return digits.length === 11 && digits[2] === '9';
     }
 
     function isLikelyCompanyName(line) {
       if (!line || line.length < 3 || line.length > 90) return false;
       if (UI_NOISE.some(rx => rx.test(line))) return false;
-      // Ignora linhas que parecem apenas endereço com categoria (ex: "Dentista · Av. ...")
       if (line.includes('·') && /\b(av\.?|avenida|rua|estr\.?|estrada|r\.|travessa|alameda|shopping|condomínio|loja)\b/i.test(line)) {
         return false;
       }
@@ -217,7 +209,6 @@
         .map(l => l.replace(/\s+/g, ' ').trim())
         .filter(Boolean);
 
-      // Captura telefones com DDD (98) 9xxxx-xxxx ou sem DDD (3238-3384 / 98888-7777)
       const phoneRegex = /(?:\+?55\s*)?(?:\(?\d{2}\)?\s*)?(?:9\s*)?\d{4}[-.\s]\d{4}/;
       const existingPhones = new Set(contacts.map(c => c.phone));
       let addedNow = 0;
@@ -230,7 +221,6 @@
         if (digits.length < 10 || digits.length > 11) continue;
         if (existingPhones.has(digits)) continue;
 
-        // Procura até 7 linhas para trás o nome da empresa
         let companyName = '';
         for (let j = i - 1; j >= Math.max(0, i - 7); j--) {
           if (isLikelyCompanyName(lines[j])) {
