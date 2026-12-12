@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Maps Zap — Extrator de Contatos | Néctar.IA</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!--
+    OPCIONAL: RASTREAMENTO DE ACESSOS E CIDADES (GOOGLE ANALYTICS GA4 - GRÁTIS)
+    Quando criar sua conta gratuita no Google Analytics (analytics.google.com),
+    substitua "G-SEUCODIGOAQUI" pelo seu ID de métrica e descomente o bloco abaixo.
+  -->
+  <!--
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-SEUCODIGOAQUI"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-SEUCODIGOAQUI');
+  </script>
+  -->
+
+  <style>
+    body {
+      background-color: #0B0B10;
+      color: #F4F4F5;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .gold-glow {
+      box-shadow: 0 0 28px rgba(245, 158, 11, 0.12);
+    }
+  </style>
+</head>
+<body class="min-h-screen font-sans antialiased pb-20 selection:bg-amber-500 selection:text-zinc-950">
+
+  <!-- CABEÇALHO -->
+  <header class="sticky top-0 z-30 bg-[#0B0B10]/95 backdrop-blur border-b border-zinc-800/80 px-4 py-3">
+    <div class="max-w-3xl mx-auto flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <!-- Logo discreta da Néctar.IA -->
+        <img src="nectar_logo.jpg" alt="Néctar.IA"
+             onerror="this.style.display='none'; document.getElementById('logoFallback').classList.remove('hidden');"
+             class="h-9 w-9 rounded-xl object-cover border border-amber-500/30 shrink-0" />
+        <div id="logoFallback"
+             class="hidden w-9 h-9 rounded-xl bg-gradient-to-br from-amber-400 to-amber-600 text-zinc-950 flex items-center justify-center font-black text-base shadow-lg shadow-amber-500/20 shrink-0">
+          N
+        </div>
+
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="font-black text-base sm:text-lg tracking-tight text-white">
+              Maps <span class="text-amber-400">Zap</span>
+            </h1>
+            <span class="text-[10px] font-bold uppercase tracking-wider bg-amber-500/15 text-amber-400 border border-amber-500/30 px-2 py-0.5 rounded-full">
+              Néctar.IA
+            </span>
+          </div>
+          <p class="text-[11px] text-zinc-400">Cole o texto do Google Maps (Ctrl+A) e extraia Nome e WhatsApp</p>
+        </div>
+      </div>
+
+      <a href="https://nectar-ia-beta.vercel.app/" target="_blank"
+         class="text-[11px] font-bold text-zinc-300 hover:text-amber-400 bg-zinc-900 border border-zinc-800 px-3 py-1.5 rounded-xl transition shrink-0">
+        Portfólio ↗
+      </a>
+    </div>
+  </header>
+
+  <main class="max-w-3xl mx-auto px-4 pt-6 space-y-6">
+
+    <!-- BLOCO 1: ENTRADA DO TEXTO COPIADO -->
+    <section class="bg-[#14151F] border border-zinc-800 rounded-3xl p-5 space-y-4 gold-glow">
+      <div class="flex items-center justify-between">
+        <span class="text-xs font-extrabold uppercase tracking-wider text-amber-400">1. Cole o conteúdo copiado</span>
+        <button onclick="clearAll()" class="text-[11px] text-zinc-400 hover:text-red-400 transition">
+          Limpar tudo
+        </button>
+      </div>
+
+      <textarea id="rawInput" rows="7"
+        placeholder="Na aba de pesquisa do Google Maps, aperte Ctrl + A (selecionar tudo) e Ctrl + C (copiar). Depois cole aqui (Ctrl + V)..."
+        class="w-full bg-[#0B0B10] border border-zinc-700 focus:border-amber-500 rounded-2xl p-3.5 text-xs sm:text-sm text-zinc-100 placeholder-zinc-500 outline-none resize-y transition"></textarea>
+
+      <p class="text-[11px] text-zinc-400">
+        💡 <strong class="text-zinc-300">Dica:</strong> Role a lista lateral do Google Maps até carregar os resultados desejados antes de apertar <code class="text-amber-400">Ctrl + A</code>. Você pode colar vários blocos seguidos que o sistema junta sem duplicar.
+      </p>
+
+      <!-- BOTÕES PRINCIPAIS -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <button onclick="extractContacts()"
+          class="bg-gradient-to-r from-amber-500 to-amber-400 hover:from-amber-400 hover:to-amber-300 text-zinc-950 font-black text-xs sm:text-sm py-3.5 px-4 rounded-2xl shadow-lg shadow-amber-500/20 transition active:scale-95 flex items-center justify-center gap-2">
+          <span>⚡ Extrair Nome e WhatsApp</span>
+        </button>
+
+        <button onclick="downloadCSV()"
+          class="bg-zinc-900 hover:bg-zinc-800 text-white border border-zinc-700 font-bold text-xs sm:text-sm py-3.5 px-4 rounded-2xl transition active:scale-95 flex items-center justify-center gap-2">
+          <span>📥 Baixar Planilha (CSV)</span>
+        </button>
+      </div>
+
+      <!-- FILTROS E STATUS -->
+      <div class="pt-2 border-t border-zinc-800/80 flex flex-wrap items-center justify-between gap-3 text-xs">
+        <div class="flex flex-wrap items-center gap-4">
+          <label class="flex items-center gap-2 text-zinc-300 font-semibold">
+            <span>DDD padrão:</span>
+            <input id="defaultDdd" type="text" value="98" maxlength="2"
+              class="w-12 bg-zinc-950 border border-zinc-700 focus:border-amber-500 rounded-lg px-2 py-1 text-center text-amber-400 font-bold outline-none" />
+          </label>
+
+          <label class="flex items-center gap-2 text-zinc-300 cursor-pointer select-none">
+            <input id="onlyMobile" type="checkbox" onchange="renderResults()"
+              class="accent-amber-500 w-4 h-4 rounded cursor-pointer" />
+            <span>Apenas celular (9xxxx)</span>
+          </label>
+        </div>
+
+        <div class="flex items-center gap-3 text-[11px]">
+          <span id="statusText" class="text-emerald-400 font-semibold">✓ Pronto para extrair</span>
+          <span class="text-zinc-500">•</span>
+          <span id="totalBadge" class="text-amber-400 font-bold">0 contatos</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- BLOCO 2: RESULTADOS EXTRAÍDOS -->
+    <section class="bg-[#14151F] border border-zinc-800 rounded-3xl p-5 space-y-4">
+      <div class="flex items-center justify-between gap-2">
+        <h2 class="text-sm font-black text-white">
+          Resultados Extraídos <span id="visibleCount" class="text-zinc-400 font-normal">(0)</span>
+        </h2>
+
+        <button onclick="copyAllClean()"
+          class="bg-zinc-900 hover:bg-zinc-800 text-zinc-200 border border-zinc-700 text-xs font-bold px-3 py-1.5 rounded-xl transition">
+          📋 Copiar Tudo
+        </button>
+      </div>
+
+      <div id="resultsList" class="space-y-2.5">
+        <div class="text-center py-10 px-4 border border-dashed border-zinc-800 rounded-2xl">
+          <p class="text-xs sm:text-sm text-zinc-500">
+            Nenhum contato extraído ainda.<br />
+            Cole o texto copiado do Google Maps acima e clique em <strong class="text-amber-400">Extrair Nome e WhatsApp</strong>.
+          </p>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    let contacts = [];
+
+    // Linhas da interface do Google Maps que nunca são nomes de empresas
+    const UI_NOISE = [
+      /^(pesquisar|filtros|classificação|horas|todos os filtros|pergunte ao maps|salvos|recentes|baixar o aplicativo|resultados|compartilhar|patrocinado|website|rotas|ligar|salvar|enviar para o telefone|mais recentes|relevância|avaliar|ver mais|acesse o site|atualizar resultados|camadas|como chegar|ver disponibilidade)/i,
+      /^(fechado|aberto|fecha em breve|abre )/i,
+      /^\d+[,.]\d+\s*\(\d[\d.]*\)$/,
+      /^["“].*["”]$/,
+      /^[\s\d.,-]+$/
+    ];
+
+    function trackEvent(eventName, params = {}) {
+      if (typeof gtag === 'function') {
+        gtag('event', eventName, params);
+      }
+    }
+
+    function normalizePhone(rawPhone, defaultDdd) {
+      let digits = rawPhone.replace(/\D/g, '');
+      if (digits.startsWith('55') && digits.length >= 12) {
+        digits = digits.slice(2);
+      }
+      // Se vier apenas 8 ou 9 dígitos sem DDD (ex: 3238-3384), completa com DDD padrão
+      if ((digits.length === 8 || digits.length === 9) && defaultDdd.length === 2) {
+        digits = defaultDdd + digits;
+      }
+      return digits;
+    }
+
+    function formatPhone(digits) {
+      if (digits.length === 11) {
+        return `(${digits.slice(0, 2)}) ${digits.slice(2, 7)}-${digits.slice(7)}`;
+      }
+      if (digits.length === 10) {
+        return `(${digits.slice(0, 2)}) ${digits.slice(2, 6)}-${digits.slice(6)}`;
+      }
+      return digits;
+    }
+
+    function isMobileNumber(digits) {
+      // Celular brasileiro tem 11 dígitos e o 3º dígito (primeiro após DDD) é 9
+      return digits.length === 11 && digits[2] === '9';
+    }
+
+    function isLikelyCompanyName(line) {
+      if (!line || line.length < 3 || line.length > 90) return false;
+      if (UI_NOISE.some(rx => rx.test(line))) return false;
+      // Ignora linhas que parecem apenas endereço com categoria (ex: "Dentista · Av. ...")
+      if (line.includes('·') && /\b(av\.?|avenida|rua|estr\.?|estrada|r\.|travessa|alameda|shopping|condomínio|loja)\b/i.test(line)) {
+        return false;
+      }
+      return true;
+    }
+
+    function extractContacts() {
+      const raw = document.getElementById('rawInput').value;
+      const defaultDdd = document.getElementById('defaultDdd').value.replace(/\D/g, '') || '98';
+
+      if (!raw.trim()) {
+        alert('Cole primeiro o texto copiado da página do Google Maps.');
+        return;
+      }
+
+      const lines = raw
+        .split(/\r?\n/)
+        .map(l => l.replace(/\s+/g, ' ').trim())
+        .filter(Boolean);
+
+      // Captura telefones com DDD (98) 9xxxx-xxxx ou sem DDD (3238-3384 / 98888-7777)
+      const phoneRegex = /(?:\+?55\s*)?(?:\(?\d{2}\)?\s*)?(?:9\s*)?\d{4}[-.\s]\d{4}/;
+      const existingPhones = new Set(contacts.map(c => c.phone));
+      let addedNow = 0;
+
+      for (let i = 0; i < lines.length; i++) {
+        const match = lines[i].match(phoneRegex);
+        if (!match) continue;
+
+        const digits = normalizePhone(match[0], defaultDdd);
+        if (digits.length < 10 || digits.length > 11) continue;
+        if (existingPhones.has(digits)) continue;
+
+        // Procura até 7 linhas para trás o nome da empresa
+        let companyName = '';
+        for (let j = i - 1; j >= Math.max(0, i - 7); j--) {
+          if (isLikelyCompanyName(lines[j])) {
+            companyName = lines[j];
+            if (j > 0 && lines[j - 1].toLowerCase() === lines[j].toLowerCase()) {
+              companyName = lines[j];
+              break;
+            }
+          }
+        }
+
+        if (!companyName) companyName = 'Empresa sem nome identificado';
+
+        existingPhones.add(digits);
+        contacts.push({
+          name: companyName,
+          phone: digits,
+          formatted: formatPhone(digits),
+          mobile: isMobileNumber(digits)
+        });
+        addedNow++;
+      }
+
+      document.getElementById('statusText').textContent = addedNow > 0
+        ? `✓ +${addedNow} novos extraídos`
+        : '✓ Nenhum número novo encontrado';
+
+      trackEvent('extract_contacts', { extracted_count: addedNow, total_count: contacts.length });
+      renderResults();
+    }
+
+    function renderResults() {
+      const onlyMobile = document.getElementById('onlyMobile').checked;
+      const filtered = onlyMobile ? contacts.filter(c => c.mobile) : contacts;
+
+      document.getElementById('totalBadge').textContent = `${contacts.length} contatos`;
+      document.getElementById('visibleCount').textContent = `(${filtered.length} exibidos)`;
+
+      const listEl = document.getElementById('resultsList');
+      if (filtered.length === 0) {
+        listEl.innerHTML = `
+          <div class="text-center py-8 px-4 border border-dashed border-zinc-800 rounded-2xl">
+            <p class="text-xs text-zinc-500">Nenhum contato para exibir com o filtro atual.</p>
+          </div>
+        `;
+        return;
+      }
+
+      listEl.innerHTML = filtered.map((item) => `
+        <div class="bg-[#0B0B10] border border-zinc-800/90 hover:border-zinc-700 rounded-2xl px-4 py-3 flex items-center justify-between gap-3 transition">
+          <div class="min-w-0">
+            <p class="font-bold text-xs sm:text-sm text-white truncate">${escapeHtml(item.name)}</p>
+            <span class="text-[10px] ${item.mobile ? 'text-emerald-400/80' : 'text-zinc-500'}">
+              ${item.mobile ? 'Celular / WhatsApp' : 'Telefone Fixo'}
+            </span>
+          </div>
+
+          <div class="flex items-center gap-2.5 shrink-0">
+            <span class="font-mono text-xs sm:text-sm font-bold ${item.mobile ? 'text-emerald-400' : 'text-zinc-300'}">
+              ${escapeHtml(item.formatted)}
+            </span>
+            ${item.mobile ? `
+              <a href="https://wa.me/55${item.phone}" target="_blank"
+                 onclick="trackEvent('open_whatsapp', { company: '${escapeHtml(item.name)}' })"
+                 title="Abrir conversa no WhatsApp"
+                 class="w-9 h-9 rounded-xl bg-emerald-500/15 hover:bg-emerald-500 text-emerald-400 hover:text-zinc-950 border border-emerald-500/30 flex items-center justify-center transition">
+                <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24">
+                  <path d="M20.52 3.48A11.86 11.86 0 0 0 12.06 0C5.5 0 .16 5.34.16 11.9c0 2.1.55 4.15 1.6 5.96L0 24l6.33-1.66a11.87 11.87 0 0 0 5.73 1.46h.01c6.56 0 11.9-5.34 11.9-11.9 0-3.18-1.24-6.17-3.45-8.42ZM12.07 21.8h-.01a9.87 9.87 0 0 1-5.03-1.38l-.36-.21-3.76.99 1-3.66-.24-.38a9.86 9.86 0 0 1-1.51-5.26c0-5.45 4.44-9.89 9.9-9.89 2.64 0 5.13 1.03 7 2.9a9.83 9.83 0 0 1 2.89 7c0 5.46-4.44 9.89-9.88 9.89Zm5.43-7.41c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.16-.17.2-.35.22-.64.07-.3-.15-1.26-.46-2.39-1.48-.88-.79-1.48-1.76-1.65-2.06-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.61-.92-2.21-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48 0 1.46 1.07 2.88 1.21 3.07.15.2 2.1 3.2 5.08 4.49.71.31 1.26.49 1.69.63.71.23 1.36.2 1.87.12.57-.09 1.76-.72 2.01-1.41.25-.7.25-1.29.17-1.41-.07-.13-.27-.2-.57-.35Z"/>
+                </svg>
+              </a>
+            ` : `
+              <span class="w-9 h-9 rounded-xl bg-zinc-900 border border-zinc-800 text-zinc-600 flex items-center justify-center text-[10px] font-bold">
+                FIXO
+              </span>
+            `}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function copyAllClean() {
+      const onlyMobile = document.getElementById('onlyMobile').checked;
+      const list = onlyMobile ? contacts.filter(c => c.mobile) : contacts;
+      if (!list.length) return alert('Nenhum contato na lista para copiar.');
+
+      const text = list.map(c => `${c.name} - ${c.formatted}`).join('\n');
+      navigator.clipboard.writeText(text);
+      document.getElementById('statusText').textContent = '✓ Lista copiada!';
+      trackEvent('copy_list', { count: list.length });
+    }
+
+    function downloadCSV() {
+      const onlyMobile = document.getElementById('onlyMobile').checked;
+      const list = onlyMobile ? contacts.filter(c => c.mobile) : contacts;
+      if (!list.length) return alert('Extraia os contatos antes de baixar a planilha.');
+
+      const header = 'Nome da Empresa;WhatsApp / Telefone;Tipo\n';
+      const rows = list.map(c =>
+        `"${c.name.replace(/"/g, '""')}";"${c.formatted}";"${c.mobile ? 'Celular/WhatsApp' : 'Fixo'}"`
+      ).join('\n');
+
+      const blob = new Blob(['\uFEFF' + header + rows], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'maps-zap-contatos.csv';
+      a.click();
+      URL.revokeObjectURL(url);
+
+      trackEvent('download_csv', { count: list.length });
+    }
+
+    function clearAll() {
+      contacts = [];
+      document.getElementById('rawInput').value = '';
+      document.getElementById('statusText').textContent = '✓ Lista limpa';
+      renderResults();
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+  </script>
+</body>
+</html>
